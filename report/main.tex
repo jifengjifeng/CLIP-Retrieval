@@ -314,53 +314,33 @@ EOT 看到后面的 token，同一句话在不同补长下会得到不同向量�
 
 \newpage
 
-\begin{tikzpicture}[remember picture, overlay]
-  \draw[thick]
-    ($(current page.north west)+(2cm,-3cm)$)
-    rectangle
-    ($(current page.south east)+(-2cm,3.5cm)$);
-\end{tikzpicture}
-
-\vspace{1cm}
+\noindent
+\fbox{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\vspace{0.2cm}
 
 \noindent \textbf{指导教师批阅意见：}
-\vspace{5cm}
-\hfill
-
-\vspace{1cm}
+\par\vspace{5.4cm}
 
 \noindent \textbf{成绩评定：}
-\vspace{2cm}
-\hfill
+\par\vspace{2.8cm}
 
-\vspace{1cm}
-
-\noindent
-\hfill
-\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
-
-\hfill
-\textbf{年}\quad\quad
-\textbf{月}\quad\quad
-\textbf{日}\quad
-
-\vspace{1cm}
+\noindent\hfill \textbf{指导教师签字：}\quad\quad\quad\quad\quad
+\par\vspace{0.4cm}
+\noindent\hfill \textbf{年}\quad\quad\textbf{月}\quad\quad\textbf{日}
+\par\vspace{1.8cm}
 
 \noindent \textbf{备注：}
+\par\vspace{1.0cm}
+\end{minipage}%
+}
 
-\begin{tikzpicture}[remember picture, overlay]
-  \node[
-    anchor=north west,
-    inner sep=0pt,
-    text width=\dimexpr\paperwidth-4cm\relax
-  ] at ($(current page.south west)+(2cm,3.1cm)$) {
-    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
-      \small
-      \noindent
-      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
-      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
-    \end{minipage}
-  };
-\end{tikzpicture}
+\vspace{0.6cm}
+
+{\small
+\noindent \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\par
+\vspace{0.2cm}
+\phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。\par
+}
 
 \end{document}
