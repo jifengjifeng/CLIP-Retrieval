@@ -1,0 +1,366 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont[AutoFakeBold=1.2]{SimSun}}
+
+\usepackage{geometry}
+\geometry{left=2.2cm, right=2.2cm, top=2.2cm, bottom=2.2cm}
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, arrows.meta}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{2em}
+\setlength{\parskip}{3pt}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.97,0.96,0.95}
+
+\lstdefinestyle{py}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue!70!black},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showstringspaces=false,
+    tabsize=4,
+    language=Python,
+    aboveskip=4pt,
+    belowskip=2pt
+}
+
+\lstdefinestyle{mypy}{
+    style=py,
+    basicstyle=\ttfamily\scriptsize\color{red!75!black}
+}
+
+\newcommand{\rc}[1]{\textcolor{red}{\textbf{#1}}}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\lstlistingname}{代码}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.6cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验 \ 报 \ 告}}\\[1.2cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[10.5cm][c]{Python程序设计}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+    \underline{\makebox[10.5cm][c]{\large 图文多模态检索：NumPy 双塔与检索网页}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+    \underline{\makebox[10.5cm][c]{人工智能学院}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+    \underline{\makebox[10.5cm][c]{人工智能}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+    \underline{\makebox[10.5cm][c]{樊超}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+    \underline{\makebox[3cm][c]{刘志锋}}
+    \hspace{0.4cm}
+    \textbf{学号}
+    \underline{\makebox[3cm][c]{2025681047}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+    \underline{\makebox[10.5cm][c]{2026 年 12 月 13 日}}}\\[0.35cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+    \underline{\makebox[10.5cm][c]{2026 年 12 月 13 日}}}\\[1.0cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\section{实验目标}
+
+本次实验把前四个项目接成一条能真正跑起来的检索链路。图像塔沿用项目一的
+NumPy 实现，文本塔与 CLIP 目标函数是项目四要补的 45 处空位，分数图来自项目二，
+网页来自项目三；最后用 FastAPI 把它们做成一个可以输入英文描述、也可以上传图片的
+检索页面。所有模型计算只用 NumPy，不出现 PyTorch，也不调用现成的神经网络层。
+本人在本次实验中的工作分两块：补完 \rc{image\_encoder.py}、\rc{text\_encoder.py}、
+\rc{clip.py} 里的九个练习，以及从零实现 \rc{web/app.py} 的图库、检索、上传与分数图。
+
+\section{系统流程}
+
+系统只有一条主线：把图片和文字都变成 $512$ 维单位向量，让“像不像”退化成一次点积。
+图~\ref{fig:flow} 是数据流，红框是本人实现的部分，其余为课程提供的预处理、权重与页面样式。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    font=\small,
+    box/.style={draw, rounded corners=2pt, minimum height=11mm,
+                minimum width=21mm, align=center, fill=black!3},
+    mine/.style={box, draw=red, very thick, fill=red!6, text=red!70!black},
+    store/.style={box, fill=blue!4},
+    ar/.style={-{Latex[length=2mm]}, thick}
+]
+\node[box]  (in)  {图片 / 文字};
+\node[mine, right=4.5mm of in]  (enc) {双塔编码\\$[B,512]$};
+\node[store, right=4.5mm of enc] (db) {图库\\图片 + JSON\\+ npz};
+\node[mine, right=4.5mm of db]  (rank) {余弦相似度\\排序 Top-$k$};
+\node[box,  right=4.5mm of rank] (web) {网页\\卡片 + 分数图};
+
+\draw[ar] (in) -- (enc);
+\draw[ar] (enc) -- (db);
+\draw[ar] (db) -- (rank);
+\draw[ar] (rank) -- (web);
+\end{tikzpicture}
+\caption{检索链路。红框是本人实现的两段：双塔编码与排序检索；图库与网页由本次实验的
+\texttt{app.py} 组织，预处理、权重与页面样式由课程提供。}
+\label{fig:flow}
+\end{figure}
+
+两座塔的输入、输出形状见表~\ref{tab:shapes}。图片被切成 $7\times7$ 个 $32\times32$ 的
+patch，加上 CLS 共 50 个 token；文字统一补到 77 个 token，取 EOT 的位置作为整句表示。
+
+\begin{table}[H]
+\centering
+\caption{两座塔的形状变化。}
+\label{tab:shapes}
+\small
+\begin{tabular}{lll}
+\toprule
+分支 & 关键操作 & 形状 \\
+\midrule
+图片输入 & 缩放、中心裁剪、CLIP 归一化 & $(B,3,224,224)$ \\
+切 patch & $7\times7$ 块，每块 $3\times32\times32$ & $(B,49,3072)$ \\
+图像嵌入 & 线性投影、拼 CLS、加位置 & $(B,50,768)$ \\
+图像塔 & 12 层、12 头，取 CLS 再投影 & $(B,512)$ \\
+文字输入 & BPE 词表 49408，补到 77 & $(B,77)$ \\
+文本塔 & 12 层、8 头，因果注意力 & $(B,77,512)$ \\
+文本池化 & 取 EOT 位置、投影、单位化 & $(B,512)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{具体实现}
+
+\subsection{图像塔：从像素到单位向量}
+
+切 patch 的关键不是形状，而是轴顺序：先把 $C$ 与 patch 网格拆开，再按“行、列、通道、像素”
+重新排列，最后按行优先展平成 49 个 3072 维向量。第二步 \rc{split\_heads} 把 768 维拆成
+12 个 64 维头，并把 head 轴提到 token 轴前面，之后所有注意力都在 $[B,H,L,64]$ 上计算。
+
+注意力部分本人补了 Q/K/V 投影、缩放点积、减去行最大值、softmax、加权求和、合并头部与
+输出投影八个步骤。减最大值是为了防止 $\exp$ 溢出，它不改变 softmax 的结果。图像塔的
+注意力不加掩码，50 个 token 互相可见；文本塔则相反，见下一小节。
+
+\begin{lstlisting}[style=mypy, caption={TODO-01 切 patch 与 TODO-03 注意力核心（红字为本人编写）。}]
+patches = images.reshape(B, 3, 7, 32, 7, 32)
+patches = patches.transpose(0, 2, 4, 1, 3, 5)
+return patches.reshape(B, 49, 3 * 32 * 32)
+
+projected = x @ self.qkv_weight.T + self.qkv_bias
+q, k, v = np.split(projected, 3, axis=-1)
+scores = self.split_heads(q) @ self.split_heads(k).transpose(0, 1, 3, 2)
+scores = scores / math.sqrt(self.head_dim) - scores.max(axis=-1, keepdims=True)
+weights = np.exp(scores) / np.exp(scores).sum(axis=-1, keepdims=True)
+\end{lstlisting}
+
+\subsection{文本塔：因果掩码与 EOT 池化}
+
+文本塔最容易忽略的一点是：这个 checkpoint 没有 padding 掩码，只有因果掩码。原因是
+EOT 之后全是 PAD，如果让 EOT 看到后面的 token，池化出来的句子向量就会随 padding 变化。
+本人把 12 层 block 全部以 \texttt{causal=True} 调用，再按“第一个 49407”定位 EOT，
+取对应行、乘 \texttt{text\_projection}、做单位化。文字方向与图像方向共用同一组
+\texttt{openclip.npz} 权重，所以两座塔的输出可以直接点积。
+
+\begin{lstlisting}[style=mypy, caption={TODO-07：因果编码与 EOT 池化。}]
+for block in self.blocks:
+    x = block(x, causal=True)
+x = self.post_norm(x)
+positions = [int(np.where(row == 49407)[0][0]) for row in tokens]
+x = np.stack([x[index, position] for index, position in enumerate(positions)])
+output = x @ self.projection
+\end{lstlisting}
+
+\subsection{图库与检索}
+
+图库的一条记录把“显示用的原文”和“比较用的向量”放在一起：JSON 存图片路径、caption、
+headline 与原始链接，\texttt{features.npz} 存 $10\times512$ 的图像特征和 $10\times512$
+的文本特征。第一次启动时编码十张演示图并写缓存，约 7 秒；之后启动只读缓存，0.6 秒
+即可服务。查询来临时只编码一次查询，再与整张特征矩阵做一次矩阵乘法，用稳定排序取
+Top-$k$；一次文本查询约 0.3 秒，图搜文约 0.29 秒。
+
+检索的方向由“比哪一列特征”决定：文搜图用查询的文本特征乘图像特征矩阵，图搜文用查询的
+图像特征乘文本特征矩阵。返回的分数是余弦相似度，只说明在该图库内的相对匹配程度，不是
+分类概率。图~\ref{fig:flow} 中“排序 Top-$k$”这一段就是 \rc{CLIP.rank} 与
+\texttt{similarity} 的组合。
+
+\subsection{网页与分数图}
+
+网页只有一个页面和五个接口：\texttt{/} 返回页面，\texttt{/api/search} 接收检索请求，
+\texttt{/api/upload} 接收上传图片，\texttt{/api/chart.png} 现场画分数图，
+\texttt{/media/...} 提供图片文件。上传的图片存成临时文件并编码一次，查询结束后不再使用；
+图库里的图片也可以直接当查询，前端用 \texttt{demo:} 前缀区分这两种来源。
+
+分数图用 Matplotlib 画：横轴是图库行号 01 到 10，纵轴是余弦相似度，得分最高的一根
+柱子用橙色标出。它和返回的卡片来自同一次分数计算，所以图上的最高柱必然对应第 1 名。
+
+\section{运行结果}
+
+数值检查用课程自带的 \texttt{test.py -{}-check}：十个演示案例全部命中，图像与文本特征
+都与教师 FP32 参考在 $\mathrm{rtol}=5\times10^{-4}$、$\mathrm{atol}=5\times10^{-5}$
+内一致，对称 CLIP 损失为 $1.29\times10^{-5}$。
+
+\begin{table}[t]
+\centering
+\caption{十个精选案例的检索结果（候选集 10 张图）。}
+\label{tab:cases}
+\footnotesize
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+编号 & 方向 & 命中的 headline \\
+\midrule
+T2I-01 & 文搜图 & For Naomi Watts, Art Is Like a Tattoo. She Explains How. \\
+T2I-02 & 文搜图 & Celebrating America, Scoop by Frosty Scoop \\
+T2I-03 & 文搜图 & Was Mary Todd Lincoln Driven `Mad' by a Vitamin Deficiency? \\
+T2I-04 & 文搜图 & Millennial Moms-to-Be Don't Hide the Bump \\
+T2I-05 & 文搜图 & Using the Airbnb Model to Protect the Environment \\
+I2T-01 & 图搜文 & The Athletic Lays Off 8 Percent of Staff \\
+I2T-02 & 图搜文 & Weekend Auto Calendar: Pebble, Pebble Everywhere \\
+I2T-03 & 图搜文 & In Chengdu, Finding Peace in Parks and Heat in Cuisine \\
+I2T-04 & 图搜文 & Met Museum Plans Michelangelo Exhibition \\
+I2T-05 & 图搜文 & Preserving the Past for Museum Visitors of the Future \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+网页上的结果与课件里的数字一致。用 \texttt{a panda} 搜索，第 08 行以 0.713 排第一，
+后两名是 0.552 与 0.542；把这张熊猫图原样传回去做图搜文，第 08 行的 caption 以 0.812
+排第一。表~\ref{tab:scores} 列出四次查询的前三名。
+
+\begin{table}[H]
+\centering
+\caption{四次查询的前三名得分。}
+\label{tab:scores}
+\small
+\begin{tabular}{llccc}
+\toprule
+查询 & 方向 & 第 1 名 & 第 2 名 & 第 3 名 \\
+\midrule
+a panda & 文搜图 & 0.713 & 0.552 & 0.542 \\
+a vintage car & 文搜图 & 0.690 & 0.540 & 0.537 \\
+a basketball player & 文搜图 & 0.548 & 0.545 & 0.538 \\
+熊猫图 & 图搜文 & 0.812 & 0.587 & 0.582 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figs/fig-app.png}
+\caption{文搜图：\texttt{a panda} 的第 1 名是熊猫照片（0.713），下方分数图把第 08 行标成橙色。}
+\label{fig:app}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figs/fig-app-image.png}
+\caption{图搜文：把熊猫图作为查询，第 1 名是它的原始 caption（0.812）。}
+\label{fig:app2}
+\end{figure}
+
+\section{讨论}
+
+第一，数值上真正难的不是公式，而是 dtype。内部 token 的检查容差只有 $5\times10^{-5}$，
+而 \texttt{np.sqrt} 作用在 Python 整数上会返回 float64，再与 float32 数组运算就会静默
+提升；把缩放因子写成 float32、在每个阶段边界显式 \texttt{astype} 之后，误差稳定在
+$10^{-6}$ 量级。
+
+第二，因果掩码的选择不是随便加的。文本塔没有 padding 掩码，EOT 之后是 PAD；若允许
+EOT 看到后面的 token，同一句话在不同补长下会得到不同向量，图搜文就会不稳定。加上因果
+掩码后，EOT 只依赖它之前的真实 token，池化才有意义。
+
+第三，图库只有 10 张图片，这既让十案例检查容易通过，也暴露了检索的真实边界：
+\texttt{a basketball player} 在库里没有对应图片，前三名分数都挤在 0.538 到 0.548 之间。
+分数只能用来排序，不能当作“有多像”的绝对度量；要评估准确率，需要全量候选集，而本包
+按要求只附了精选的本地运行材料。
+
+第四，工程上做了两处缓存：图库特征只在第一次启动时计算并写盘，查询向量在一次请求内
+被检索和分数图共用。前者把每次启动的 7 秒降到 0.6 秒，后者让一次搜索只编码一次查询。
+
+\subsection*{本人贡献与代码位置}
+
+课程提供的部分：预处理、\texttt{helpers.py}、\texttt{openclip.npz} 权重、演示图与
+参考数组、页面样式。本人完成的部分：图像塔与文本塔的全部空位（TODO-01 至 TODO-09，
+共 45 处）、CLIP 相似度与对称损失、图库构建、检索接口、上传、分数图与前端交互。
+
+完整的模型代码与网页应用在 \url{https://github.com/jifengjifeng/CLIP-Retrieval}，
+仓库里的 \rc{README.md} 写明了权重如何放置、如何跑 \texttt{test.py -{}-check}、
+如何安装依赖并启动网页。
+
+\newpage
+
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\noindent \textbf{指导教师批阅意见：}
+\vspace{5cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+\noindent \textbf{备注：}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}

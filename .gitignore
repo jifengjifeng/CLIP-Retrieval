@@ -1,0 +1,15 @@
+# 课程给的权重（585 MB），按 README 自行放到 model/ 下
+openclip.npz
+
+# 运行时缓存与上传的临时图片
+web/storage/
+
+# Python
+__pycache__/
+*.pyc
+
+# LaTeX 中间文件
+*.aux
+*.log
+*.out
+report/preview/

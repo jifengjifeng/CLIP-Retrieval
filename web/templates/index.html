@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NumPy CLIP · 图文检索</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <h1>NumPy CLIP · 图文检索</h1>
+    <p>输入英文描述或上传一张图片，看看模型在本地图库里找到了什么。</p>
+  </div>
+  <div class="badge">本地图库 · 10 张图片 / 10 条描述</div>
+</header>
+
+<main class="layout">
+  <section class="panel search-panel">
+    <h2>试一试</h2>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="text" role="tab" aria-selected="true">英文文字</button>
+      <button class="tab" data-mode="image" role="tab" aria-selected="false">上传图片</button>
+    </div>
+
+    <div id="text-mode" class="mode-pane">
+      <label class="field-label" for="query">英文描述或问题</label>
+      <textarea id="query" rows="3" placeholder="例如：a panda"></textarea>
+      <p class="examples-label">也可以试：</p>
+      <div class="chips" id="examples"></div>
+    </div>
+
+    <div id="image-mode" class="mode-pane hidden">
+      <label class="field-label" for="image-input">上传一张图片</label>
+      <label class="dropzone" for="image-input" id="dropzone">
+        <input id="image-input" type="file" accept="image/*">
+        <span id="dropzone-text">点击选择图片，或拖到这里</span>
+      </label>
+      <img id="preview" class="preview hidden" alt="待检索的图片">
+      <p class="examples-label">没有图片？用图库里的：</p>
+      <div class="chips" id="image-examples"></div>
+      <p class="hint">图片只在本机处理，用完即删。</p>
+    </div>
+
+    <div class="controls">
+      <label for="top-k">每类显示结果数</label>
+      <select id="top-k">
+        <option value="3">3</option>
+        <option value="5" selected>5</option>
+        <option value="10">10</option>
+      </select>
+    </div>
+
+    <button id="search-button" class="primary" disabled>开始检索</button>
+    <p class="hint" id="status">模型：真实微调 OpenCLIP ViT-B/32　推理：NumPy · CPU<br>
+      输出是图库图片与已有英文描述的检索结果，余弦相似度表示匹配程度，不表示成功率。</p>
+  </section>
+
+  <section class="panel results-panel">
+    <div id="empty" class="empty">
+      <h2>查询结果将在这里显示</h2>
+      <p>选择一种输入方式，点击“开始检索”。<br>页面会同时展示图片和已有英文描述。</p>
+    </div>
+
+    <div id="results" class="hidden">
+      <div class="results-head">
+        <h2 id="results-title">检索结果</h2>
+        <span id="results-meta" class="meta"></span>
+      </div>
+      <div class="cards" id="cards"></div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>分数图 · 按图库行号</h3>
+          <span class="meta">柱子越高越接近</span>
+        </div>
+        <img id="chart" alt="图库每一行的匹配分数">
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  图片与英文描述来自课程样本库，仅用于本地演示。
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
