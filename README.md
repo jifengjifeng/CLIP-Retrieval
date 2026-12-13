@@ -1,15 +1,16 @@
-# 图文多模态检索 · NumPy CLIP + FastAPI
+﻿# 图文多模态检索 · NumPy CLIP + FastAPI
 
 用纯 NumPy 复现 OpenCLIP ViT-B/32 的双塔编码器，再把它做成一个真正能用的图文检索网页：
 输入一句英文描述去找图片，或者上传一张图片去找它的英文描述。
 
-本项目是 Python 程序设计课程的项目四（图文编码）与项目五（检索网页）的合并交付。
+本项目是 Python 程序设计课程的 Final Project（结课项目）：用 NumPy 复现 CLIP 双塔，
+再把它做成一个能用的图文检索网页。
 
 ## 目录结构
 
 ```
 .
-├── model/                    # 项目四：纯 NumPy 的 CLIP 实现
+├── model/                    # 纯 NumPy 的 CLIP 实现
 │   ├── image_encoder.py      # 图像塔（TODO-01 ~ TODO-06，本人完成）
 │   ├── text_encoder.py       # 文本塔（TODO-07，本人完成）
 │   ├── clip.py               # 相似度、对称损失、排序（TODO-08 ~ TODO-09，本人完成）
@@ -20,7 +21,7 @@
 │   ├── demo_data/            # 十张演示图、caption、参考特征
 │   ├── openclip.npz          # 不随仓库提供，见下文
 │   └── COURSE-README.md      # 课程原版说明（保留作来源记录）
-├── web/                      # 项目五：检索网页
+├── web/                      # 检索网页
 │   ├── app.py                # FastAPI：图库、检索、上传、分数图
 │   ├── templates/index.html  # 页面
 │   └── static/               # 样式与前端逻辑
